@@ -36,7 +36,7 @@
   return baked;
  }
  async function fromImage(file,detail){
-  if(!file||!/^image\\//.test(file.type))throw Error('Выберите файл изображения.');
+  if(!file||!/^image\//.test(file.type))throw Error('Выберите файл изображения.');
   if(file.size>12*1024*1024)throw Error('Изображение больше 12 МБ.');
   const url=URL.createObjectURL(file);
   try{
