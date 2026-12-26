@@ -1,0 +1,16 @@
+{
+  "id": "./hub.html",
+  "name": "Danya Hub Lite",
+  "short_name": "Danya Hub",
+  "description": "Инструменты и Danya GPT Lite в одном приложении",
+  "lang": "ru",
+  "start_url": "./hub.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
