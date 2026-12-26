@@ -7,6 +7,7 @@ import operator
 import io
 import keyword
 import tokenize
+import webbrowser
 import secrets
 import sqlite3
 import string
@@ -18,8 +19,8 @@ from tkinter import colorchooser, filedialog, messagebox, simpledialog, ttk
 APP_DIR = Path(__file__).resolve().parent
 DB_PATH = APP_DIR / "danya_hub_lite.db"
 ICON_PATH = APP_DIR / "icon.ico"
-BG, PANEL, PANEL2 = "#0b0e16", "#151b28", "#1c2637"
-ACCENT, TEXT, MUTED = "#f4c96b", "#f3f5f8", "#9aa7ba"
+BG, PANEL, PANEL2 = "#090d18", "#111a2b", "#17243a"
+ACCENT, TEXT, MUTED = "#82aaff", "#f1f5ff", "#9eacc5"
 
 
 class Store:
@@ -142,8 +143,8 @@ class DanyaHubLite(tk.Tk):
         super().__init__()
         self.store = Store()
         self.title("Danya Hub Lite")
-        self.geometry("1000x700")
-        self.minsize(780, 580)
+        self.geometry("1180x780")
+        self.minsize(860, 620)
         self.configure(bg=BG)
         try:
             if ICON_PATH.exists():
@@ -164,13 +165,13 @@ class DanyaHubLite(tk.Tk):
                         fieldbackground=PANEL, rowheight=31, borderwidth=0)
         style.configure("Treeview.Heading", background=PANEL2,
                         foreground=ACCENT, relief="flat")
-        style.map("Treeview", background=[("selected", "#34445e")])
+        style.map("Treeview", background=[("selected", "#2d4568")])
 
     def _build_shell(self):
         header = tk.Frame(self, bg=BG)
         header.pack(fill="x", padx=24, pady=(18, 12))
         tk.Label(header, text="DANYA HUB", bg=BG, fg=ACCENT,
-                 font=("Segoe UI", 24, "bold")).pack(side="left")
+                 font=("Segoe UI", 25, "bold")).pack(side="left")
         tk.Label(header, text="LITE", bg=BG, fg=MUTED,
                  font=("Segoe UI", 11, "bold")).pack(side="left", padx=10, pady=(10, 0))
         self.status = tk.Label(header, text="Локальный режим", bg=BG, fg=MUTED,
@@ -184,7 +185,7 @@ class DanyaHubLite(tk.Tk):
         tk.Label(nav, text="РАЗДЕЛЫ", bg=PANEL, fg=MUTED,
                  font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=15, pady=(18, 10))
         sections = [
-            ("Главная", self.show_home), ("Задачи", self.show_tasks),
+            ("Главная", self.show_home), ("Danya GPT Lite", self.open_gpt_lite), ("Веб-версия Hub", self.open_web_hub), ("Задачи", self.show_tasks),
             ("Заметки", self.show_notes), ("Календарь", self.show_calendar),
             ("Калькулятор", self.show_calculator),
             ("Генератор паролей", self.show_passwords),
@@ -200,10 +201,20 @@ class DanyaHubLite(tk.Tk):
         self.content.pack(side="left", fill="both", expand=True)
         footer = tk.Frame(self, bg=BG)
         footer.pack(fill="x", padx=24, pady=(0, 12))
-        tk.Label(footer, text="Данные хранятся локально на этом устройстве",
+        tk.Label(footer, text="Локальные данные остаются на этом устройстве",
                  bg=BG, fg=MUTED, font=("Segoe UI", 8)).pack(side="left")
-        tk.Label(footer, text="Danya Hub Lite • без Danya GPT",
+        tk.Label(footer, text="Danya Hub Lite • GPT Lite доступен отдельно и внутри Web Edition",
                  bg=BG, fg=MUTED, font=("Segoe UI", 8)).pack(side="right")
+
+    def open_gpt_lite(self):
+        """Открывает самостоятельный Danya GPT Lite в браузере."""
+        webbrowser.open("https://kubikrubik1311.github.io/Danya-GPT-GitHub-Version-Lite/online.html")
+        self.status.configure(text="Danya GPT Lite открыт в браузере")
+
+    def open_web_hub(self):
+        """Открывает браузерную версию Hub со встроенным GPT Lite и студиями."""
+        webbrowser.open("https://kubikrubik1311.github.io/Danya-Hub-Lite/hub.html")
+        self.status.configure(text="Web Edition открыта в браузере")
 
     def clear_content(self):
         for widget in self.content.winfo_children():
@@ -219,16 +230,16 @@ class DanyaHubLite(tk.Tk):
 
     def make_button(self, parent, text, command, accent=False):
         return tk.Button(parent, text=text, command=command,
-                         bg="#725a2b" if accent else PANEL2,
-                         fg="#fff1c9" if accent else TEXT,
-                         activebackground="#80632d" if accent else "#34445e",
+                         bg="#315b91" if accent else PANEL2,
+                         fg="#ffffff" if accent else TEXT,
+                         activebackground="#416fa8" if accent else "#2d4568",
                          activeforeground=TEXT, relief="flat",
                          font=("Segoe UI", 10, "bold"), padx=13, pady=8)
 
     def show_home(self):
         self.clear_content()
-        self.section_title("Добро пожаловать в Danya Hub Lite",
-                           "Облегчённый центр инструментов. Выбирай нужный модуль слева.")
+        self.section_title("Danya Hub Lite",
+                           "Твоё рабочее пространство: инструменты на ПК и расширенная Web Edition с Danya GPT Lite.")
         cards = [
             ("Задачи", "Планируй дела и отмечай выполненное.", self.show_tasks),
             ("Заметки", "Сохраняй идеи и полезную информацию.", self.show_notes),
@@ -238,6 +249,8 @@ class DanyaHubLite(tk.Tk):
             ("QR-инструмент", "Создавай QR-коды (нужен qrcode[pil]).", self.show_qr),
             ("Мини-рисовалка", "Делай быстрые наброски.", self.show_paint),
             ("Редактор кода", "Открывай, редактируй и сохраняй текстовые файлы.", self.show_code_editor),
+            ("Danya GPT Lite", "Открой самостоятельную веб-версию ИИ.", self.open_gpt_lite),
+            ("Game AI и 3D Lab", "Перейди к экспериментальным студиям браузерной версии.", self.open_web_hub),
         ]
         grid = tk.Frame(self.content, bg=PANEL)
         grid.pack(fill="both", expand=True, padx=16, pady=10)
