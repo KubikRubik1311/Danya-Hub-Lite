@@ -4,13 +4,16 @@ import ast
 import calendar
 import math
 import operator
+import io
+import keyword
+import tokenize
 import secrets
 import sqlite3
 import string
 import tkinter as tk
 from datetime import date, datetime
 from pathlib import Path
-from tkinter import colorchooser, messagebox, simpledialog, ttk
+from tkinter import colorchooser, filedialog, messagebox, simpledialog, ttk
 
 APP_DIR = Path(__file__).resolve().parent
 DB_PATH = APP_DIR / "danya_hub_lite.db"
@@ -186,6 +189,7 @@ class DanyaHubLite(tk.Tk):
             ("Калькулятор", self.show_calculator),
             ("Генератор паролей", self.show_passwords),
             ("QR-инструмент", self.show_qr), ("Мини-рисовалка", self.show_paint),
+            ("Редактор кода", self.show_code_editor),
         ]
         for label, callback in sections:
             tk.Button(nav, text=label, command=callback, bg=PANEL2, fg=TEXT,
@@ -233,6 +237,7 @@ class DanyaHubLite(tk.Tk):
             ("Генератор паролей", "Создавай случайные пароли.", self.show_passwords),
             ("QR-инструмент", "Создавай QR-коды (нужен qrcode[pil]).", self.show_qr),
             ("Мини-рисовалка", "Делай быстрые наброски.", self.show_paint),
+            ("Редактор кода", "Открывай, редактируй и сохраняй текстовые файлы.", self.show_code_editor),
         ]
         grid = tk.Frame(self.content, bg=PANEL)
         grid.pack(fill="both", expand=True, padx=16, pady=10)
@@ -375,6 +380,157 @@ class DanyaHubLite(tk.Tk):
         self.make_button(controls, "Сохранить", save, True).pack(side="left", padx=7)
         self.make_button(controls, "Удалить", delete).pack(side="left")
         refresh()
+
+    def show_code_editor(self):
+        self.clear_content()
+        self.section_title(
+            "Редактор кода",
+            "Открывай и редактируй текстовые файлы. Подсветка Python, поиск и сохранение. Код здесь не запускается."
+        )
+        state = {"path": None, "dirty": False, "highlight_job": None}
+        toolbar = tk.Frame(self.content, bg=PANEL)
+        toolbar.pack(fill="x", padx=18, pady=(4, 8))
+        path_label = tk.Label(toolbar, text="Новый файл", bg=PANEL, fg=MUTED,
+                              font=("Segoe UI", 9))
+        path_label.pack(side="left", padx=(0, 10))
+        editor_frame = tk.Frame(self.content, bg=PANEL)
+        editor_frame.pack(fill="both", expand=True, padx=18, pady=(0, 8))
+        editor = tk.Text(editor_frame, bg="#0f1520", fg=TEXT, insertbackground=TEXT,
+                         selectbackground="#34445e", relief="flat", undo=True,
+                         wrap="none", font=("Consolas", 11), tabs=("4c",))
+        ybar = ttk.Scrollbar(editor_frame, orient="vertical", command=editor.yview)
+        xbar = ttk.Scrollbar(editor_frame, orient="horizontal", command=editor.xview)
+        editor.configure(yscrollcommand=ybar.set, xscrollcommand=xbar.set)
+        editor.grid(row=0, column=0, sticky="nsew")
+        ybar.grid(row=0, column=1, sticky="ns")
+        xbar.grid(row=1, column=0, sticky="ew")
+        editor_frame.rowconfigure(0, weight=1)
+        editor_frame.columnconfigure(0, weight=1)
+        for tag, color in (("keyword", "#d7a7ff"), ("string", "#a8d7a0"),
+                           ("comment", "#81909f"), ("number", "#e7bd78")):
+            editor.tag_configure(tag, foreground=color)
+
+        def mark_changed(_event=None):
+            state["dirty"] = True
+            name = Path(state["path"]).name if state["path"] else "Новый файл"
+            path_label.configure(text="● " + name)
+            if state["highlight_job"]:
+                self.after_cancel(state["highlight_job"])
+            state["highlight_job"] = self.after(450, highlight_python)
+
+        def highlight_python():
+            state["highlight_job"] = None
+            for tag in ("keyword", "string", "comment", "number"):
+                editor.tag_remove(tag, "1.0", "end")
+            source = editor.get("1.0", "end-1c")
+            try:
+                tokens = tokenize.generate_tokens(io.StringIO(source).readline)
+                for token in tokens:
+                    if token.type == tokenize.NAME and keyword.iskeyword(token.string):
+                        tag = "keyword"
+                    elif token.type == tokenize.STRING:
+                        tag = "string"
+                    elif token.type == tokenize.COMMENT:
+                        tag = "comment"
+                    elif token.type == tokenize.NUMBER:
+                        tag = "number"
+                    else:
+                        continue
+                    start = f"{token.start[0]}.{token.start[1]}"
+                    end = f"{token.end[0]}.{token.end[1]}"
+                    editor.tag_add(tag, start, end)
+            except (tokenize.TokenError, IndentationError):
+                pass
+
+        def confirm_discard():
+            if not state["dirty"]:
+                return True
+            return messagebox.askyesno(
+                "Несохранённые изменения",
+                "Изменения не сохранены. Продолжить без сохранения?",
+                parent=self
+            )
+
+        def load_file():
+            if not confirm_discard():
+                return
+            path = filedialog.askopenfilename(
+                parent=self,
+                filetypes=[("Текстовые файлы", "*.py *.txt *.md *.json *.html *.css *.js *.xml *.yaml *.yml *.ini *.toml"),
+                           ("Все файлы", "*.*")]
+            )
+            if not path:
+                return
+            try:
+                file_path = Path(path)
+                if file_path.stat().st_size > 2 * 1024 * 1024:
+                    raise ValueError("Файл больше 2 МБ. Для первой версии редактора установлен лимит 2 МБ.")
+                content = file_path.read_text(encoding="utf-8-sig")
+            except (OSError, UnicodeError, ValueError) as error:
+                messagebox.showerror("Не удалось открыть файл", str(error), parent=self)
+                return
+            editor.delete("1.0", "end")
+            editor.insert("1.0", content)
+            state["path"] = str(file_path)
+            state["dirty"] = False
+            path_label.configure(text=file_path.name)
+            highlight_python()
+            self.status.configure(text="Файл открыт")
+
+        def save_file(save_as=False):
+            path = state["path"]
+            if save_as or not path:
+                path = filedialog.asksaveasfilename(
+                    parent=self, defaultextension=".py",
+                    filetypes=[("Python", "*.py"), ("Текст", "*.txt"), ("Все файлы", "*.*")]
+                )
+                if not path:
+                    return
+            content = editor.get("1.0", "end-1c")
+            try:
+                if len(content.encode("utf-8")) > 2 * 1024 * 1024:
+                    raise ValueError("Размер текста превышает лимит 2 МБ.")
+                Path(path).write_text(content, encoding="utf-8")
+            except (OSError, UnicodeError, ValueError) as error:
+                messagebox.showerror("Не удалось сохранить файл", str(error), parent=self)
+                return
+            state["path"] = str(Path(path))
+            state["dirty"] = False
+            path_label.configure(text=Path(path).name)
+            self.status.configure(text="Файл сохранён")
+
+        def find_text():
+            query = simpledialog.askstring("Поиск", "Что найти в документе:", parent=self)
+            if not query:
+                return
+            editor.tag_remove("search_hit", "1.0", "end")
+            editor.tag_configure("search_hit", background="#725a2b", foreground="#fff1c9")
+            start = "1.0"
+            count = 0
+            while True:
+                pos = editor.search(query, start, stopindex="end", nocase=True)
+                if not pos:
+                    break
+                finish = f"{pos}+{len(query)}c"
+                editor.tag_add("search_hit", pos, finish)
+                start = finish
+                count += 1
+            if count:
+                editor.mark_set("insert", pos)
+                editor.see(pos)
+                self.status.configure(text=f"Найдено совпадений: {count}")
+            else:
+                self.status.configure(text="Совпадений нет")
+
+        self.make_button(toolbar, "Открыть", load_file).pack(side="left", padx=3)
+        self.make_button(toolbar, "Сохранить", lambda: save_file(), True).pack(side="left", padx=3)
+        self.make_button(toolbar, "Сохранить как", lambda: save_file(True)).pack(side="left", padx=3)
+        self.make_button(toolbar, "Найти", find_text).pack(side="left", padx=3)
+        editor.bind("<<Modified>>", lambda _event: (
+            editor.edit_modified(False), mark_changed()
+        ) if editor.edit_modified() else None)
+        editor.edit_modified(False)
+        editor.focus_set()
 
     def show_calendar(self):
         self.clear_content()
