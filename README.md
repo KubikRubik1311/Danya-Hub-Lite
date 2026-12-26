@@ -1,5 +1,7 @@
 # Danya Hub Lite
 
+**Сайт проекта:** https://kubikrubik1311.github.io/Danya-Hub-Lite/ (после включения GitHub Pages в Settings → Pages → Build and deployment → GitHub Actions).
+
 Облегчённая самостоятельная версия Danya Hub. Исходный файл большого Danya Hub в этот публичный репозиторий **не добавляется**. Danya GPT в этот проект не входит: это отдельная программа.
 
 ## Модули первой сборки
