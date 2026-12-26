@@ -105,7 +105,7 @@ body.installed .install-btn{display:none}
 <header><button class="mobile-menu" id="menuToggle" aria-label="Открыть меню" aria-expanded="false">☰</button><div class="brand">DANYA <span>HUB LITE</span></div><div class="muted">Web Edition</div><button class="install-btn" id="installApp">Установить</button></header>
 <div class="layout">
 <aside><nav id="nav">
-<button class="active" data-page="home">Главная</button><button data-page="gpt">Danya GPT</button><button data-page="tasks">Задачи</button><button data-page="notes">Заметки</button><button data-page="calendar">Календарь</button><button data-page="timer">Таймер и секундомер</button><button data-page="calc">Калькулятор</button><button data-page="converter">Конвертер</button><button data-page="texttools">Текстовые инструменты</button><button data-page="jsonlab">JSON-инструмент</button><button data-page="markdown">Markdown-просмотр</button><button data-page="devtools">Набор разработчика</button><button data-page="quicktools">Быстрые инструменты</button><button data-page="webstudio">Веб-дизайн</button><button data-page="passwords">Пароли</button><button data-page="qrpage">QR-коды</button><button data-page="editor">Редактор кода</button><button data-page="paintpage">Рисование</button><button data-page="artlab">Арт-генератор</button><button data-page="gameai">Game AI</button><button data-page="threeai">3D AI</button>
+<button class="active" data-page="home">Главная</button><button data-page="gpt">Danya GPT</button><button data-page="tasks">Задачи</button><button data-page="habits">Привычки</button><button data-page="notes">Заметки</button><button data-page="calendar">Календарь</button><button data-page="timer">Таймер и секундомер</button><button data-page="calc">Калькулятор</button><button data-page="converter">Конвертер</button><button data-page="texttools">Текстовые инструменты</button><button data-page="jsonlab">JSON-инструмент</button><button data-page="markdown">Markdown-просмотр</button><button data-page="devtools">Набор разработчика</button><button data-page="quicktools">Быстрые инструменты</button><button data-page="webstudio">Веб-дизайн</button><button data-page="passwords">Пароли</button><button data-page="qrpage">QR-коды</button><button data-page="editor">Редактор кода</button><button data-page="paintpage">Рисование</button><button data-page="artlab">Арт-генератор</button><button data-page="gameai">Game AI</button><button data-page="threeai">3D AI</button>
 </nav></aside>
 <main>
 <section class="page active" id="home"><h1>Danya Hub Lite</h1><p class="muted">Инструменты Hub и отдельный Danya GPT Lite — в одном рабочем пространстве. Данные инструментов хранятся локально в этом браузере.</p><div class="grid">
@@ -115,6 +115,7 @@ body.installed .install-btn{display:none}
 <div class="card"><h2>Творчество</h2><p class="muted">Редактор текстовых файлов и холст для рисования.</p><button data-go="editor">Открыть редактор</button></div>
 </div></section>
 <section class="page" id="gpt"><h1>Danya GPT Lite</h1><p class="muted">Это отдельная веб-версия GPT Lite, встроенная в Hub. Её собственный сайт и репозиторий остаются независимыми.</p><iframe title="Danya GPT Lite" src="https://kubikrubik1311.github.io/Danya-GPT-GitHub-Version-Lite/online.html" loading="lazy"></iframe><p><a href="https://kubikrubik1311.github.io/Danya-GPT-GitHub-Version-Lite/" target="_blank" rel="noopener">Открыть GPT Lite отдельно</a></p></section>
+<section class="page" id="habits"><h1>Трекер привычек</h1><p class="muted">Отмечай привычки каждый день. История хранится только в этом браузере.</p><div class="card"><div class="row"><input id="habitInput" type="text" maxlength="60" placeholder="Например: читать 15 минут"><button class="primary" id="habitAdd">Добавить привычку</button></div><p class="muted" id="habitToday"></p><div id="habitList"></div><p class="muted" id="habitSummary" aria-live="polite"></p></div></section>
 <section class="page" id="tasks"><h1>Задачи</h1><div class="card"><div class="row"><input id="taskInput" type="text" placeholder="Новая задача"><button class="primary" id="addTask">Добавить</button></div><div id="taskList"></div></div></section>
 <section class="page" id="notes"><h1>Заметки</h1><div class="card"><div class="field"><label for="noteTitle">Название</label><input id="noteTitle" type="text" placeholder="Название заметки"></div><div class="field"><label for="noteBody">Текст</label><textarea id="noteBody" placeholder="Твоя заметка..."></textarea></div><div class="row"><button class="primary" id="saveNote">Сохранить заметку</button><button id="newNote">Новая</button></div><div id="noteList"></div></div></section>
 <section class="page" id="calendar"><h1>Календарь</h1><div class="card"><div class="field"><label for="eventDate">Дата</label><input id="eventDate" type="date"></div><div class="field"><label for="eventTime">Время</label><input id="eventTime" type="time"></div><div class="field"><label for="eventTitle">Событие</label><input id="eventTitle" type="text" placeholder="Название события"></div><button class="primary" id="addEvent">Добавить событие</button><div id="eventList"></div></div></section>
@@ -344,5 +345,33 @@ if(jsonInput){
  $('jsonCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(jsonInput.value);jsonStatus.textContent='JSON скопирован.'}catch(e){jsonInput.focus();jsonInput.select();jsonStatus.textContent='Автокопирование недоступно — скопируй выделенный текст.'}});
  $('jsonDownload').addEventListener('click',()=>{const p=parseJSON();if(p.error){jsonStatus.textContent='Сначала исправь JSON: '+p.error.message;return}const url=URL.createObjectURL(new Blob([jsonInput.value],{type:'application/json;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='danya-data.json';a.click();URL.revokeObjectURL(url);jsonStatus.textContent='Файл подготовлен.'});
 }
+
+/* Habit tracker — local daily check-ins */
+(()=>{
+ const input=$('habitInput'),list=$('habitList'),todayLabel=$('habitToday'),summary=$('habitSummary');
+ if(!input||!list)return;
+ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ let habits=read('habits',[]);
+ const save=()=>write('habits',habits);
+ const streakFor=habit=>{let count=0,d=new Date();while(true){const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(!habit.days.includes(key))break;count++;d.setDate(d.getDate()-1)}return count};
+ function render(){
+  const date=today();todayLabel.textContent='Сегодня: '+new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  list.replaceChildren();let done=0;
+  habits.forEach(h=>{
+   const checked=h.days.includes(date);if(checked)done++;
+   const row=document.createElement('div');row.className='item';
+   const box=document.createElement('input');box.type='checkbox';box.checked=checked;box.setAttribute('aria-label','Отметить '+h.name+' за сегодня');
+   box.addEventListener('change',()=>{if(box.checked){if(!h.days.includes(date))h.days.push(date)}else h.days=h.days.filter(x=>x!==date);save();render()});
+   const label=document.createElement('span');label.textContent=h.name+' · серия: '+streakFor(h)+' дн.';
+   if(checked)row.classList.add('done');
+   const del=document.createElement('button');del.textContent='Удалить';del.addEventListener('click',()=>{habits=habits.filter(x=>x.id!==h.id);save();render()});
+   row.append(box,label,del);list.append(row);
+  });
+  summary.textContent=habits.length?('Выполнено сегодня: '+done+' из '+habits.length+'.'):'Пока нет привычек — добавь первую выше.';
+ }
+ $('habitAdd').addEventListener('click',()=>{const name=input.value.trim();if(!name)return;if(habits.some(h=>h.name.toLowerCase()===name.toLowerCase())){summary.textContent='Такая привычка уже есть.';return}habits.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,days:[]});input.value='';save();render()});
+ input.addEventListener('keydown',e=>{if(e.key==='Enter')$('habitAdd').click()});
+ render();
+})();
 </script>
 </body></html>
