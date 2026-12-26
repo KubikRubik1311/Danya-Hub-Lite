@@ -22,11 +22,44 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:1px solid v
 #qr{background:white;padding:12px;width:max-content;max-width:100%;min-height:20px;margin-top:12px}
 #editor{width:100%;height:55vh;font:13px/1.5 ui-monospace,monospace;white-space:pre;tab-size:4}
 @media(max-width:720px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:8px}nav{display:flex;overflow:auto}nav button{white-space:nowrap;padding:8px}main{padding:17px}header{padding:0 14px}iframe{height:70vh;min-height:460px}}
+
+/* Mobile-first interaction layer; desktop layout remains unchanged. */
+.mobile-menu{display:none}
+.install-btn{margin-left:10px;background:#82aaff;color:#081326;border:0;font-weight:800}
+@media(max-width:720px){
+ header{height:60px;padding:0 12px;gap:8px}
+ .mobile-menu{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:42px;padding:8px;font-size:20px}
+ header .muted{display:none}
+ .install-btn{font-size:12px;padding:9px 10px;margin-left:auto}
+ .layout{display:block;min-height:calc(100vh - 60px)}
+ aside{position:fixed;z-index:10;inset:60px 0 0 0;border:0;padding:14px;background:#080e1bfa;display:none;overflow:auto}
+ body.menu-open aside{display:block}
+ nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ nav button{min-height:48px;text-align:left;padding:11px 12px;border:1px solid #293653;background:#111b2d;border-radius:12px;white-space:normal}
+ nav button.active{background:#20385b;border-color:#78a7ff}
+ main{padding:16px 13px 28px}
+ h1{font-size:27px;line-height:1.15}
+ h2{font-size:18px}
+ .grid{grid-template-columns:1fr;gap:10px;margin-top:15px}
+ .card{padding:15px;border-radius:14px}
+ .row{gap:8px}
+ .row>*{max-width:100%}
+ button{min-height:42px}
+ input,textarea,select{font-size:16px}
+ iframe{height:calc(100dvh - 205px);min-height:420px;border-radius:12px}
+ #paint{height:55vh;min-height:280px}
+ #editorText{height:52vh!important}
+ #gameCanvas,#meshCanvas{height:auto;max-height:48vh}
+ #passwordOutput{font-size:14px}
+ .item{gap:8px}
+}
+@media(min-width:721px){.mobile-menu{display:none}}
+
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Danya Hub"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 </head>
 <body>
-<header><div class="brand">DANYA <span>HUB LITE</span></div><div class="muted">Web Edition</div></header>
+<header><button class="mobile-menu" id="menuToggle" aria-label="Открыть меню" aria-expanded="false">☰</button><div class="brand">DANYA <span>HUB LITE</span></div><div class="muted">Web Edition</div><button class="install-btn" id="installApp" hidden>Установить</button></header>
 <div class="layout">
 <aside><nav id="nav">
 <button class="active" data-page="home">Главная</button><button data-page="gpt">Danya GPT</button><button data-page="tasks">Задачи</button><button data-page="notes">Заметки</button><button data-page="calendar">Календарь</button><button data-page="calc">Калькулятор</button><button data-page="passwords">Пароли</button><button data-page="qrpage">QR-коды</button><button data-page="editor">Редактор кода</button><button data-page="paintpage">Рисование</button><button data-page="gameai">Game AI</button><button data-page="threeai">3D AI</button>
@@ -52,6 +85,17 @@ iframe{width:100%;height:calc(100vh - 150px);min-height:520px;border:1px solid v
 </main></div>
 <script>
 const $=id=>document.getElementById(id);
+
+const menuToggle=$('menuToggle');
+menuToggle?.addEventListener('click',()=>{const opened=document.body.classList.toggle('menu-open');menuToggle.setAttribute('aria-expanded',String(opened));menuToggle.textContent=opened?'✕':'☰'});
+document.querySelectorAll('[data-page],[data-go]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.remove('menu-open');menuToggle?.setAttribute('aria-expanded','false');if(menuToggle)menuToggle.textContent='☰'}));
+let installPrompt=null;
+const installButton=$('installApp');
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(installButton)installButton.hidden=false});
+installButton?.addEventListener('click',async()=>{if(!installPrompt){alert('Если кнопка установки недоступна, открой меню браузера и выбери «Установить приложение» или «Добавить на главный экран».');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true});
+window.addEventListener('appinstalled',()=>{if(installButton)installButton.hidden=true});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('danyaHubWeb:'+key))??fallback}catch{return fallback}};
 const write=(key,value)=>localStorage.setItem('danyaHubWeb:'+key,JSON.stringify(value));
 function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='tasks')renderTasks();if(page==='notes')renderNotes();if(page==='calendar')renderEvents()}
