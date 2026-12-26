@@ -54,3 +54,4 @@ jobs:
           PY
           for script in /tmp/danya-hub-script-*.js; do node --check "$script"; done
           node --check danya-bake-engine.js
+          node --check danya-3d-ai.js
