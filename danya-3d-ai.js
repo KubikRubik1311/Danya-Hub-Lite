@@ -36,22 +36,60 @@
   return baked;
  }
  async function fromImage(file,detail){
-  if(!file||!/^image\//.test(file.type))throw Error('Выберите файл изображения.');
+  if(!file||!/^image\\//.test(file.type))throw Error('Выберите файл изображения.');
   if(file.size>12*1024*1024)throw Error('Изображение больше 12 МБ.');
   const url=URL.createObjectURL(file);
   try{
    const img=await new Promise((resolve,reject)=>{const x=new Image();x.onload=()=>resolve(x);x.onerror=()=>reject(Error('Не удалось открыть изображение.'));x.src=url});
-   const n=clamp(Number(detail)||48,16,96),aspect=img.width/Math.max(1,img.height),w=clamp(Math.round(n*aspect),16,128),h=n;
-   const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,w,h);
-   const data=cx.getImageData(0,0,w,h).data,vertices=[],faces=[];
-   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4,lum=(data[k]*.2126+data[k+1]*.7152+data[k+2]*.0722)/255;const z=(lum-.5)*.32;vertices.push([(x/(w-1)-.5)*2,(.5-y/(h-1))*2,z])}
-   for(let y=0;y<h-1;y++)for(let x=0;x<w-1;x++){const a=y*w+x+1,b=a+1,d=(y+1)*w+x+1,e=d+1;faces.push([a,d,b],[b,d,e])}
-   const frontCount=vertices.length;
-   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=vertices[y*w+x];vertices.push([p[0],p[1],-.28])}
-   for(let y=0;y<h-1;y++)for(let x=0;x<w-1;x++){const a=frontCount+y*w+x+1,b=a+1,d=frontCount+(y+1)*w+x+1,e=d+1;faces.push([a,b,d],[b,e,d])}
-   for(let x=0;x<w-1;x++){faces.push([x+1,x+2,frontCount+x+2],[x+1,frontCount+x+2,frontCount+x+1]);const a=(h-1)*w+x+1;faces.push([a,frontCount+a,frontCount+a+1],[a,frontCount+a+1,a+1])}
-   for(let y=0;y<h-1;y++){const a=y*w+1,b=(y+1)*w+1;faces.push([a,frontCount+a,frontCount+b],[a,frontCount+b,b]);const ar=y*w+w,br=(y+1)*w+w;faces.push([ar,br,frontCount+br],[ar,frontCount+br,frontCount+ar])}
-   return g.DanyaBakeEngine.bake(vertices,faces);
+   const n=clamp(Number(detail)||48,24,96),aspect=img.width/Math.max(1,img.height),w=clamp(Math.round(n*aspect),24,160),h=n;
+   const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:true});cx.clearRect(0,0,w,h);cx.drawImage(img,0,0,w,h);
+   const data=cx.getImageData(0,0,w,h).data,vertices=[],faces=[],mask=new Uint8Array(w*h),depth=new Float32Array(w*h);
+   let br=0,bg=0,bb=0,bcount=0;
+   for(let x=0;x<w;x++)for(const y of [0,h-1]){const k=(y*w+x)*4;br+=data[k];bg+=data[k+1];bb+=data[k+2];bcount++}
+   for(let y=0;y<h;y++)for(const x of [0,w-1]){const k=(y*w+x)*4;br+=data[k];bg+=data[k+1];bb+=data[k+2];bcount++}
+   br/=bcount;bg/=bcount;bb/=bcount;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x,k=i*4,r=data[k],g0=data[k+1],b=data[k+2],a=data[k+3];
+    const dist=Math.hypot(r-br,g0-bg,b-bb)/441.67;
+    mask[i]=(a>12&&dist>.105)?1:0;
+    const lum=(r*.2126+g0*.7152+b*.0722)/255;
+    const left=data[(y*w+Math.max(0,x-1))*4],right=data[(y*w+Math.min(w-1,x+1))*4];
+    const up=data[(Math.max(0,y-1)*w+x)*4],down=data[(Math.min(h-1,y+1)*w+x)*4];
+    const edge=(Math.abs(right-left)+Math.abs(down-up))/510;
+    depth[i]=clamp((lum-.5)*.62+edge*.12,-.38,.38);
+   }
+   let foreground=0;for(const v of mask)foreground+=v;
+   if(foreground<w*h*.025)mask.fill(1);
+   const smoothed=depth.slice();
+   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;depth[i]=(smoothed[i]*4+smoothed[i-1]+smoothed[i+1]+smoothed[i-w]+smoothed[i+w])/8}
+   const frontCount=w*h;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x;vertices.push([(x/(w-1)-.5)*2,(.5-y/(h-1))*2,depth[i]*.32]);
+   }
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++)vertices.push([(x/(w-1)-.5)*2,(.5-y/(h-1))*2,-.24]);
+   const back=frontCount;
+   for(let y=0;y<h-1;y++)for(let x=0;x<w-1;x++){
+    const a=y*w+x,b=a+1,d=(y+1)*w+x,e=d+1;
+    if(mask[a]&&mask[b]&&mask[d]&&mask[e]){
+     faces.push([a+1,d+1,b+1],[b+1,d+1,e+1]);
+     faces.push([back+a+1,back+b+1,back+d+1],[back+b+1,back+e+1,back+d+1]);
+    }
+   }
+   const addWall=(a,b)=>{faces.push([a+1,back+a+1,b+1],[b+1,back+a+1,back+b+1])};
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x;if(!mask[i])continue;
+    if(x===0||!mask[i-1])addWall(i,(y+1<h)?i+w:i);
+    if(x===w-1||!mask[i+1])addWall((y+1<h)?i+w:i,i);
+    if(y===0||!mask[i-w])addWall(i,(x+1<w)?i+1:i);
+    if(y===h-1||!mask[i+w])addWall((x+1<w)?i+1:i,i);
+   }
+   const baked=g.DanyaBakeEngine.bake(vertices,faces);
+   baked.colors=baked.vertices.map(v=>{
+    const x=clamp(Math.round((v[0]/2+.5)*(w-1)),0,w-1),y=clamp(Math.round((.5-v[1]/2)*(h-1)),0,h-1),k=(y*w+x)*4;
+    return [data[k]/255,data[k+1]/255,data[k+2]/255,1];
+   });
+   baked.imageDimensions={width:img.width,height:img.height};
+   return baked;
   } finally {URL.revokeObjectURL(url)}
  }
  g.Danya3DAI={generateFromPrompt:prompt,fromImage};
