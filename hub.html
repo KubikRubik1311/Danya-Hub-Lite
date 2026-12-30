@@ -156,7 +156,22 @@ const installButton=$('installApp');
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(installButton)installButton.hidden=false});
 installButton?.addEventListener('click',async()=>{if(!installPrompt){const ua=navigator.userAgent;const tip=/iPhone|iPad|iPod/i.test(ua)?'В Safari нажми «Поделиться», затем «На экран Домой».':/Android/i.test(ua)?'В меню браузера выбери «Установить приложение» или «Добавить на главный экран». Если пункта нет, открой сайт в Chrome и обнови страницу.':'В меню браузера найди «Установить приложение» или «Создать ярлык».';alert(tip);return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true});
 const isInstalled=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;if(isInstalled)document.body.classList.add('installed');window.addEventListener('appinstalled',()=>document.body.classList.add('installed'));
-if('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  let refreshingAfterUpdate=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!refreshingAfterUpdate&&navigator.serviceWorker.controller){
+      refreshingAfterUpdate=true;
+      location.reload();
+    }
+  });
+  window.addEventListener('load',async()=>{
+    try{
+      const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+      await registration.update();
+      window.setInterval(()=>registration.update().catch(()=>{}),60*60*1000);
+    }catch(error){console.warn('Автообновление Danya Hub Lite недоступно:',error)}
+  });
+}
 
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('danyaHubWeb:'+key))??fallback}catch{return fallback}};
 const write=(key,value)=>localStorage.setItem('danyaHubWeb:'+key,JSON.stringify(value));
